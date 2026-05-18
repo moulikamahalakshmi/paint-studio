@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Paint Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --panel: #16213e;
+    --accent: #e94560;
+    --accent2: #f5a623;
+    --white: #f0f0f0;
+    --muted: #8892a4;
+    --border: rgba(255,255,255,0.07);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: var(--white);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ── Header ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.55rem 1.2rem;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  .logo {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.35rem;
+    letter-spacing: 0.04em;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header-btns { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .hbtn {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: var(--white);
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 0.35rem 0.85rem;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .hbtn:hover { background: rgba(255,255,255,0.14); transform: translateY(-1px); }
+  .hbtn.red { color: var(--accent); border-color: rgba(233,69,96,0.35); }
+  .hbtn.red:hover { background: rgba(233,69,96,0.18); }
+  .hbtn.gold { color: var(--accent2); border-color: rgba(245,166,35,0.35); }
+  .hbtn.gold:hover { background: rgba(245,166,35,0.18); }
+
+  /* ── Main ── */
+  .main { display: flex; flex: 1; overflow: hidden; }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 196px;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 0.7rem 0.65rem;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+  .s-label {
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+  }
+
+  /* Tools grid */
+  .tools-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .t-btn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; padding: 0.5rem 0.2rem;
+    background: rgba(255,255,255,0.05);
+    border: 1.5px solid transparent;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 0.62rem; font-weight: 700;
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+  .t-btn:hover { background: rgba(255,255,255,0.1); color: var(--white); }
+  .t-btn.active { background: rgba(233,69,96,0.15); border-color: var(--accent); color: var(--white); }
+  .t-icon { font-size: 1.25rem; line-height: 1; }
+
+  /* Brush list */
+  .brush-list { display: flex; flex-direction: column; gap: 4px; }
+  .b-btn {
+    display: flex; align-items: center; gap: 8px;
+    padding: 0.42rem 0.55rem;
+    border-radius: 9px; cursor: pointer;
+    font-size: 0.78rem; font-weight: 700;
+    color: var(--muted);
+    background: rgba(255,255,255,0.04);
+    border: 1.5px solid transparent;
+    transition: all 0.15s;
+  }
+  .b-btn:hover { background: rgba(255,255,255,0.09); color: var(--white); }
+  .b-btn.active { background: rgba(245,166,35,0.13); border-color: var(--accent2); color: var(--white); }
+  .b-icon { font-size: 1rem; }
+
+  /* Sliders */
+  .slider-wrap { display: flex; flex-direction: column; gap: 5px; }
+  .slider-top { display: flex; justify-content: space-between; align-items: center; }
+  .slider-val { font-size: 0.72rem; color: var(--muted); font-weight: 700; }
+  input[type=range] {
+    -webkit-appearance: none; width: 100%; height: 4px;
+    border-radius: 2px; background: rgba(255,255,255,0.12); outline: none; cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%;
+    background: var(--accent); cursor: pointer;
+    border: 2px solid var(--white); box-shadow: 0 0 5px rgba(233,69,96,0.5);
+  }
+  input[type=range].op::-webkit-slider-thumb { background: var(--accent2); box-shadow: 0 0 5px rgba(245,166,35,0.5); }
+
+  /* Palette */
+  .palette { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .swatch {
+    aspect-ratio: 1; border-radius: 6px; cursor: pointer;
+    border: 2px solid transparent; transition: transform 0.1s, border-color 0.15s;
+  }
+  .swatch:hover { transform: scale(1.18); }
+  .swatch.active { border-color: #fff; transform: scale(1.18); }
+  .custom-row { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+  input[type=color] {
+    width: 30px; height: 30px; border: none; border-radius: 6px;
+    cursor: pointer; padding: 0; background: none;
+  }
+  .custom-lbl { font-size: 0.68rem; color: var(--muted); }
+
+  /* Canvas */
+  .canvas-area {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    background: #111122; position: relative; overflow: hidden;
+  }
+  .canvas-wrap {
+    box-shadow: 0 8px 40px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.06);
+    border-radius: 4px; position: relative;
+  }
+  canvas { display: block; border-radius: 4px; cursor: none; }
+
+  /* Custom cursor ring */
+  .c-ring {
+    position: fixed; pointer-events: none;
+    border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.75);
+    transform: translate(-50%, -50%);
+    z-index: 999; transition: width 0.08s, height 0.08s;
+    mix-blend-mode: difference; opacity: 0;
+  }
+
+  /* Status */
+  footer {
+    background: var(--panel); border-top: 1px solid var(--border);
+    padding: 0.28rem 1.2rem; display: flex; gap: 1.5rem;
+    font-size: 0.7rem; color: var(--muted); flex-shrink: 0; flex-wrap: wrap;
+  }
+  footer span { color: var(--white); font-weight: 700; }
+
+  @media (max-width: 640px) {
+    .sidebar { width: 150px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="c-ring" id="cring"></div>
+
+<header>
+  <div class="logo">🎨 Paint Studio</div>
+  <div class="header-btns">
+    <button class="hbtn" onclick="undo()">↩ Undo</button>
+    <button class="hbtn" onclick="redo()">↪ Redo</button>
+    <button class="hbtn gold" onclick="saveImg()">💾 Save PNG</button>
+    <button class="hbtn red" onclick="clearAll()">🗑 Clear</button>
+  </div>
+</header>
+
+<div class="main">
+  <aside class="sidebar">
+
+    <!-- Tools -->
+    <div>
+      <div class="s-label">Tools</div>
+      <div class="tools-grid">
+        <div class="t-btn active" id="t-draw" onclick="setTool('draw')"><span class="t-icon">✏️</span>Draw</div>
+        <div class="t-btn" id="t-erase" onclick="setTool('erase')"><span class="t-icon">🧹</span>Erase</div>
+        <div class="t-btn" id="t-fill" onclick="setTool('fill')"><span class="t-icon">🪣</span>Fill</div>
+        <div class="t-btn" id="t-eyedrop" onclick="setTool('eyedrop')"><span class="t-icon">💉</span>Picker</div>
+        <div class="t-btn" id="t-line" onclick="setTool('line')"><span class="t-icon">📏</span>Line</div>
+        <div class="t-btn" id="t-rect" onclick="setTool('rect')"><span class="t-icon">▭</span>Rect</div>
+        <div class="t-btn" id="t-circle" onclick="setTool('circle')"><span class="t-icon">○</span>Circle</div>
+        <div class="t-btn" id="t-spray" onclick="setTool('spray')"><span class="t-icon">🌫️</span>Spray</div>
+      </div>
+    </div>
+
+    <!-- Brush -->
+    <div>
+      <div class="s-label">Brush / Texture</div>
+      <div class="brush-list">
+        <div class="b-btn active" id="b-round" onclick="setBrush('round')"><span class="b-icon">🖌️</span>Round</div>
+        <div class="b-btn" id="b-flat" onclick="setBrush('flat')"><span class="b-icon">🖊️</span>Flat</div>
+        <div class="b-btn" id="b-crayon" onclick="setBrush('crayon')"><span class="b-icon">🖍️</span>Crayon</div>
+        <div class="b-btn" id="b-ink" onclick="setBrush('ink')"><span class="b-icon">🖋️</span>Ink Pen</div>
+        <div class="b-btn" id="b-watercolor" onclick="setBrush('watercolor')"><span class="b-icon">💧</span>Watercolor</div>
+        <div class="b-btn" id="b-glitter" onclick="setBrush('glitter')"><span class="b-icon">✨</span>Glitter</div>
+      </div>
+    </div>
+
+    <!-- Size -->
+    <div>
+      <div class="s-label">Size</div>
+      <div class="slider-wrap">
+        <div class="slider-top"><span class="slider-val" id="szLbl">12 px</span></div>
+        <input type="range" id="szSlider" min="1" max="80" value="12" oninput="setSize(+this.value)"/>
+      </div>
+    </div>
+
+    <!-- Opacity -->
+    <div>
+      <div class="s-label">Opacity</div>
+      <div class="slider-wrap">
+        <div class="slider-top"><span class="slider-val" id="opLbl">100%</span></div>
+        <input type="range" id="opSlider" class="op" min="5" max="100" value="100" oninput="setOpacity(+this.value)"/>
+      </div>
+    </div>
+
+    <!-- Colors -->
+    <div>
+      <div class="s-label">Colors</div>
+      <div class="palette" id="palette"></div>
+      <div class="custom-row">
+        <input type="color" id="customClr" value="#e94560" oninput="pickColor(this.value)"/>
+        <span class="custom-lbl">Custom</span>
+      </div>
+    </div>
+
+  </aside>
+
+  <div class="canvas-area" id="area">
+    <div class="canvas-wrap">
+      <canvas id="c"></canvas>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Tool: <span id="st-tool">Draw</span> &nbsp;|&nbsp;
+  Brush: <span id="st-brush">Round</span> &nbsp;|&nbsp;
+  Size: <span id="st-sz">12px</span> &nbsp;|&nbsp;
+  Color: <span id="st-clr">#e94560</span> &nbsp;|&nbsp;
+  XY: <span id="st-xy">—</span>
+</footer>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const ring = document.getElementById('cring');
+const area = document.getElementById('area');
+
+let tool = 'draw', brush = 'round';
+let color = '#e94560', sz = 12, alpha = 1;
+let painting = false, lx = 0, ly = 0, sx = 0, sy = 0;
+let snap = null, sprayTimer = null;
+let undos = [], redos = [];
+
+const PALETTE = [
+  '#e94560','#f5a623','#f9e94e','#6ee86e','#4ecbf9',
+  '#a855f7','#fd79a8','#00cec9','#fdcb6e','#a29bfe',
+  '#ffffff','#cccccc','#888888','#444444','#111111',
+  '#ff4d4d','#3b82f6','#10b981','#f97316','#ec4899'
+];
+
+// ── resize ──────────────────────────────────────────
+function resize() {
+  const saved = canvas.width ? ctx.getImageData(0, 0, canvas.width, canvas.height) : null;
+  canvas.width = Math.floor(area.clientWidth * 0.95);
+  canvas.height = Math.floor(area.clientHeight * 0.93);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (saved) ctx.putImageData(saved, 0, 0);
+}
+
+// ── palette ─────────────────────────────────────────
+function buildPalette() {
+  const g = document.getElementById('palette');
+  g.innerHTML = '';
+  PALETTE.forEach(c => {
+    const d = document.createElement('div');
+    d.className = 'swatch' + (c === color ? ' active' : '');
+    d.style.background = c;
+    d.title = c;
+    d.onclick = () => pickColor(c);
+    g.appendChild(d);
+  });
+}
+
+function pickColor(c) {
+  color = c;
+  document.getElementById('customClr').value = c.startsWith('#') && c.length === 7 ? c : '#e94560';
+  document.getElementById('st-clr').textContent = c;
+  buildPalette();
+}
+
+// ── tool / brush / size / opacity ───────────────────
+function setTool(t) {
+  tool = t;
+  document.querySelectorAll('.t-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('t-' + t).classList.add('active');
+  document.getElementById('st-tool').textContent = t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+function setBrush(b) {
+  brush = b;
+  document.querySelectorAll('.b-btn').forEach(x => x.classList.remove('active'));
+  document.getElementById('b-' + b).classList.add('active');
+  document.getElementById('st-brush').textContent = b.charAt(0).toUpperCase() + b.slice(1);
+}
+
+function setSize(v) {
+  sz = v;
+  document.getElementById('szLbl').textContent = v + ' px';
+  document.getElementById('st-sz').textContent = v + 'px';
+  ring.style.width = v + 'px';
+  ring.style.height = v + 'px';
+}
+
+function setOpacity(v) {
+  alpha = v / 100;
+  document.getElementById('opLbl').textContent = v + '%';
+}
+
+// ── undo / redo ─────────────────────────────────────
+function pushUndo() {
+  undos.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+  if (undos.length > 50) undos.shift();
+  redos = [];
+}
+
+function undo() {
+  if (!undos.length) return;
+  redos.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+  ctx.putImageData(undos.pop(), 0, 0);
+}
+
+function redo() {
+  if (!redos.length) return;
+  undos.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+  ctx.putImageData(redos.pop(), 0, 0);
+}
+
+function clearAll() {
+  pushUndo();
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+}
+
+function saveImg() {
+  const a = document.createElement('a');
+  a.download = 'painting.png';
+  a.href = canvas.toDataURL();
+  a.click();
+}
+
+// ── draw brushes ────────────────────────────────────
+function drawBrush(x, y, px, py) {
+  const comp = tool === 'erase' ? 'destination-out' : 'source-over';
+
+  if (brush === 'round') {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.globalCompositeOperation = comp;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = sz;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
+    ctx.restore();
+
+  } else if (brush === 'flat') {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.globalCompositeOperation = comp;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = sz;
+    ctx.lineCap = 'square';
+    ctx.lineJoin = 'miter';
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
+    ctx.restore();
+
+  } else if (brush === 'crayon') {
+    const dist = Math.hypot(x - px, y - py);
+    const steps = Math.ceil(dist / 1.5) + 1;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const cx = px + (x - px) * t;
+      const cy = py + (y - py) * t;
+      for (let j = 0; j < 10; j++) {
+        const ox = (Math.random() - 0.5) * sz;
+        const oy = (Math.random() - 0.5) * sz;
+        const r = Math.random() * (sz * 0.22) + 0.5;
+        ctx.save();
+        ctx.globalAlpha = alpha * (0.15 + Math.random() * 0.35);
+        ctx.globalCompositeOperation = comp;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(cx + ox, cy + oy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+  } else if (brush === 'ink') {
+    const speed = Math.hypot(x - px, y - py);
+    const w = Math.max(0.5, sz - speed * 0.18);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.globalCompositeOperation = comp;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = w;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
+    ctx.restore();
+
+  } else if (brush === 'watercolor') {
+    for (let i = 0; i < 7; i++) {
+      const ox = (Math.random() - 0.5) * sz * 0.9;
+      const oy = (Math.random() - 0.5) * sz * 0.9;
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.055;
+      ctx.globalCompositeOperation = comp;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = sz * (0.6 + Math.random() * 0.8);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(px + ox, py + oy);
+      ctx.lineTo(x + ox, y + oy);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+  } else if (brush === 'glitter') {
+    const dist = Math.hypot(x - px, y - py);
+    const steps = Math.ceil(dist / 2) + 1;
+    const glitterColors = ['#fff', '#ffd700', '#ff69b4', '#00bfff', '#ff6347', color];
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const cx = px + (x - px) * t;
+      const cy = py + (y - py) * t;
+      for (let j = 0; j < 5; j++) {
+        const ox = (Math.random() - 0.5) * sz * 1.5;
+        const oy = (Math.random() - 0.5) * sz * 1.5;
+        const r = Math.random() * 2.5 + 0.5;
+        ctx.save();
+        ctx.globalAlpha = alpha * (0.5 + Math.random() * 0.5);
+        ctx.fillStyle = glitterColors[Math.floor(Math.random() * glitterColors.length)];
+        ctx.beginPath();
+        ctx.arc(cx + ox, cy + oy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+}
+
+function doSpray(x, y) {
+  for (let i = 0; i < 35; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const r = Math.random() * sz;
+    ctx.save();
+    ctx.globalAlpha = alpha * 0.1;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x + r * Math.cos(angle), y + r * Math.sin(angle), 1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+// ── shape drawing ────────────────────────────────────
+function drawShape(t, x, y) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = sz;
+  ctx.lineCap = 'round';
+  if (t === 'line') {
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(x, y); ctx.stroke();
+  } else if (t === 'rect') {
+    ctx.beginPath(); ctx.strokeRect(sx, sy, x - sx, y - sy);
+  } else if (t === 'circle') {
+    const rx = Math.abs(x - sx) / 2, ry = Math.abs(y - sy) / 2;
+    const cx = sx + (x - sx) / 2, cy = sy + (y - sy) / 2;
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ── flood fill ───────────────────────────────────────
+function floodFill(px, py) {
+  pushUndo();
+  const imgd = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const d = imgd.data;
+  const idx = (Math.round(py) * canvas.width + Math.round(px)) * 4;
+  const tr = d[idx], tg = d[idx+1], tb = d[idx+2], ta = d[idx+3];
+  const fc = hexArr(color);
+  if (tr === fc[0] && tg === fc[1] && tb === fc[2]) return;
+  const stack = [Math.round(px), Math.round(py)];
+  while (stack.length) {
+    const y = stack.pop(), x = stack.pop();
+    if (x < 0 || y < 0 || x >= canvas.width || y >= canvas.height) continue;
+    const i = (y * canvas.width + x) * 4;
+    if (d[i] !== tr || d[i+1] !== tg || d[i+2] !== tb || d[i+3] !== ta) continue;
+    d[i] = fc[0]; d[i+1] = fc[1]; d[i+2] = fc[2]; d[i+3] = 255;
+    stack.push(x-1, y, x+1, y, x, y-1, x, y+1);
+  }
+  ctx.putImageData(imgd, 0, 0);
+}
+
+function hexArr(h) {
+  return [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];
+}
+
+// ── eyedrop ──────────────────────────────────────────
+function eyedrop(x, y) {
+  const p = ctx.getImageData(Math.round(x), Math.round(y), 1, 1).data;
+  const c = '#' + [p[0],p[1],p[2]].map(v => v.toString(16).padStart(2,'0')).join('');
+  pickColor(c);
+}
+
+// ── events ───────────────────────────────────────────
+function getXY(e) {
+  const r = canvas.getBoundingClientRect();
+  const s = e.touches ? e.touches[0] : e;
+  return [s.clientX - r.left, s.clientY - r.top];
+}
+
+function onDown(e) {
+  e.preventDefault();
+  const [x, y] = getXY(e);
+  if (tool === 'eyedrop') { eyedrop(x, y); return; }
+  if (tool === 'fill') { floodFill(x, y); return; }
+  pushUndo();
+  painting = true;
+  lx = x; ly = y; sx = x; sy = y;
+  if (['line','rect','circle'].includes(tool)) snap = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  if (tool === 'spray') {
+    doSpray(x, y);
+    sprayTimer = setInterval(() => { const [cx,cy] = [x,y]; doSpray(cx,cy); }, 30);
+  } else if (tool === 'draw' || tool === 'erase') {
+    drawBrush(x, y, x, y);
+  }
+}
+
+function onMove(e) {
+  e.preventDefault();
+  const [x, y] = getXY(e);
+  // cursor ring
+  ring.style.left = (e.touches ? e.touches[0].clientX : e.clientX) + 'px';
+  ring.style.top  = (e.touches ? e.touches[0].clientY : e.clientY) + 'px';
+  ring.style.opacity = '1';
+  document.getElementById('st-xy').textContent = `${Math.round(x)}, ${Math.round(y)}`;
+  if (!painting) return;
+  if (tool === 'draw' || tool === 'erase') {
+    drawBrush(x, y, lx, ly);
+    lx = x; ly = y;
+  } else if (['line','rect','circle'].includes(tool) && snap) {
+    ctx.putImageData(snap, 0, 0);
+    drawShape(tool, x, y);
+  }
+}
+
+function onUp() {
+  painting = false;
+  snap = null;
+  clearInterval(sprayTimer);
+}
+
+canvas.addEventListener('mousedown', onDown);
+canvas.addEventListener('mousemove', onMove);
+canvas.addEventListener('mouseup', onUp);
+canvas.addEventListener('mouseleave', () => { onUp(); ring.style.opacity = '0'; });
+canvas.addEventListener('touchstart', onDown, {passive:false});
+canvas.addEventListener('touchmove', onMove, {passive:false});
+canvas.addEventListener('touchend', onUp);
+
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey && e.key === 'z') { e.preventDefault(); undo(); }
+  if (e.ctrlKey && e.key === 'y') { e.preventDefault(); redo(); }
+  const map = {b:'draw', e:'erase', f:'fill', i:'eyedrop', l:'line', r:'rect', c:'circle', s:'spray'};
+  if (map[e.key]) setTool(map[e.key]);
+});
+
+// ── init ─────────────────────────────────────────────
+window.addEventListener('load', () => {
+  resize();
+  buildPalette();
+  ring.style.width = sz + 'px';
+  ring.style.height = sz + 'px';
+});
+window.addEventListener('resize', resize);
+</script>
+</body>
+</html>
